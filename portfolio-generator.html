@@ -1,0 +1,1496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instant Portfolio Generator</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --accent: #2563eb;
+      --accent-light: #eff6ff;
+      --accent-text: #1d4ed8;
+      --bg: #f8f7f4;
+      --surface: #ffffff;
+      --border: #e5e2db;
+      --text: #1a1917;
+      --muted: #6b6660;
+      --tag-bg: #f0ede8;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .topbar-brand .logo {
+      width: 32px; height: 32px;
+      background: var(--accent);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .topbar-brand .logo svg { width: 18px; height: 18px; fill: none; stroke: #fff; stroke-width: 2; }
+    .topbar-brand span { font-size: 17px; font-weight: 600; letter-spacing: -0.3px; }
+    .topbar-brand small { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+
+    .topbar-actions { display: flex; gap: 10px; align-items: center; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: 1.5px solid transparent; transition: all 0.15s; font-family: inherit; }
+    .btn-ghost { background: transparent; border-color: var(--border); color: var(--text); }
+    .btn-ghost:hover { background: var(--tag-bg); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-text); border-color: var(--accent-text); }
+    .btn svg { width: 15px; height: 15px; }
+
+    /* ── LAYOUT ── */
+    .app-layout {
+      display: grid;
+      grid-template-columns: 460px 1fr;
+      height: calc(100vh - 61px);
+    }
+
+    /* ── FORM PANEL ── */
+    .form-panel {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 0;
+    }
+
+    .form-tabs {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      background: none;
+      border: none;
+      border-bottom: 2px solid transparent;
+      color: var(--muted);
+      font-family: inherit;
+      transition: all 0.15s;
+      letter-spacing: 0.2px;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+
+    .tab-pane { display: none; padding: 24px; }
+    .tab-pane.active { display: block; }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      margin-bottom: 14px;
+    }
+
+    .field { margin-bottom: 16px; }
+    .field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: var(--text); }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface);
+      transition: border-color 0.15s;
+      outline: none;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--accent); }
+    .field textarea { resize: vertical; min-height: 80px; line-height: 1.5; }
+    .field .hint { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    .tag-input-wrap { display: flex; flex-wrap: wrap; gap: 6px; border: 1.5px solid var(--border); border-radius: 8px; padding: 8px; transition: border-color 0.15s; }
+    .tag-input-wrap:focus-within { border-color: var(--accent); }
+    .tag { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-light); color: var(--accent-text); border-radius: 20px; padding: 3px 10px; font-size: 12px; font-weight: 500; }
+    .tag .rm { cursor: pointer; font-size: 14px; line-height: 1; opacity: 0.6; }
+    .tag .rm:hover { opacity: 1; }
+    .tag-input { border: none; outline: none; font-size: 13px; font-family: inherit; background: transparent; min-width: 100px; flex: 1; padding: 2px 4px; }
+
+    /* ── CARD ITEMS (projects / experience) ── */
+    .card-item {
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      position: relative;
+      background: var(--bg);
+    }
+    .card-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .card-item-title { font-size: 13px; font-weight: 600; }
+    .rm-card { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; line-height: 1; padding: 2px 6px; border-radius: 4px; }
+    .rm-card:hover { background: #fee2e2; color: #dc2626; }
+
+    .add-btn {
+      width: 100%;
+      padding: 9px;
+      border: 1.5px dashed var(--border);
+      border-radius: 8px;
+      background: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      margin-top: 4px;
+    }
+    .add-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-light); }
+
+    /* ── CUSTOMISE TAB ── */
+    .color-swatches { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .swatch {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      cursor: pointer;
+      border: 3px solid transparent;
+      transition: transform 0.15s, border-color 0.15s;
+    }
+    .swatch.active { border-color: var(--text); transform: scale(1.15); }
+
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .toggle-row:last-child { border-bottom: none; }
+    .toggle-label { font-size: 14px; }
+    .toggle-sub { font-size: 12px; color: var(--muted); }
+
+    .toggle {
+      position: relative; width: 42px; height: 24px;
+      background: var(--border); border-radius: 12px; cursor: pointer;
+      transition: background 0.2s; flex-shrink: 0;
+    }
+    .toggle.on { background: var(--accent); }
+    .toggle::after {
+      content: ''; position: absolute; top: 3px; left: 3px;
+      width: 18px; height: 18px; background: #fff; border-radius: 50%;
+      transition: transform 0.2s;
+    }
+    .toggle.on::after { transform: translateX(18px); }
+
+    .theme-selector { display: flex; gap: 8px; margin-bottom: 16px; }
+    .theme-card {
+      flex: 1; border: 2px solid var(--border); border-radius: 8px; padding: 10px;
+      cursor: pointer; text-align: center; font-size: 12px; font-weight: 500;
+      transition: all 0.15s;
+    }
+    .theme-card.active { border-color: var(--accent); color: var(--accent); }
+    .theme-card .preview {
+      height: 36px; border-radius: 4px; margin-bottom: 6px;
+    }
+
+    /* ── PREVIEW PANEL ── */
+    .preview-panel {
+      background: #d1cec9;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .preview-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .preview-bar-left { display: flex; align-items: center; gap: 12px; }
+    .browser-dots { display: flex; gap: 5px; }
+    .browser-dots span { width: 11px; height: 11px; border-radius: 50%; }
+    .d-red { background: #fc5f57; }
+    .d-yellow { background: #febc2e; }
+    .d-green { background: #28c840; }
+    .fake-url { background: var(--bg); border-radius: 20px; padding: 4px 14px; font-size: 11px; color: var(--muted); min-width: 180px; }
+    .preview-size { display: flex; gap: 4px; }
+    .size-btn {
+      background: none; border: 1.5px solid var(--border); border-radius: 6px;
+      cursor: pointer; padding: 4px 8px; font-size: 11px; color: var(--muted);
+      font-family: inherit; transition: all 0.15s;
+    }
+    .size-btn.active, .size-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .preview-frame-wrap {
+      flex: 1;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 16px;
+      overflow: auto;
+      transition: all 0.3s;
+    }
+    .preview-frame-wrap.mobile { align-items: flex-start; }
+
+    #preview-frame {
+      background: #fff;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.18);
+      width: 100%;
+      height: 100%;
+      border: none;
+      transition: all 0.3s;
+    }
+    .preview-frame-wrap.mobile #preview-frame {
+      width: 390px;
+      min-height: 700px;
+      height: auto;
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="topbar-brand">
+    <div class="logo">
+      <svg viewBox="0 0 24 24"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+    </div>
+    <span>Portfolio Generator <small>by Instant</small></span>
+  </div>
+  <div class="topbar-actions">
+    <button class="btn btn-ghost" onclick="downloadPortfolio()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      Download HTML
+    </button>
+    <button class="btn btn-primary" onclick="updatePreview()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.51"/></svg>
+      Refresh Preview
+    </button>
+  </div>
+</header>
+
+<!-- MAIN LAYOUT -->
+<div class="app-layout">
+
+  <!-- FORM PANEL -->
+  <div class="form-panel">
+
+    <div class="form-tabs">
+      <button class="tab-btn active" onclick="switchTab('basics',this)">Basics</button>
+      <button class="tab-btn" onclick="switchTab('skills',this)">Skills</button>
+      <button class="tab-btn" onclick="switchTab('projects',this)">Projects</button>
+      <button class="tab-btn" onclick="switchTab('experience',this)">Experience</button>
+      <button class="tab-btn" onclick="switchTab('extras',this)">Extras</button>
+      <button class="tab-btn" onclick="switchTab('customise',this)">Style</button>
+    </div>
+
+    <!-- BASICS -->
+    <div class="tab-pane active" id="tab-basics">
+      <p class="section-label">Personal Info</p>
+      <div class="field"><label>Full Name</label><input id="f-name" placeholder="Alex Johnson" /></div>
+      <div class="field"><label>Job Title / Role</label><input id="f-role" placeholder="Frontend Developer & UI Designer" /></div>
+      <div class="field"><label>Short Bio</label><textarea id="f-bio" placeholder="I craft fast, accessible web experiences with a love for clean design…"></textarea></div>
+      <div class="field-row">
+        <div class="field"><label>Location</label><input id="f-location" placeholder="San Francisco, CA" /></div>
+        <div class="field"><label>Email</label><input id="f-email" type="email" placeholder="alex@example.com" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>GitHub URL</label><input id="f-github" placeholder="https://github.com/alex" /></div>
+        <div class="field"><label>LinkedIn URL</label><input id="f-linkedin" placeholder="https://linkedin.com/in/alex" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Personal Website</label><input id="f-website" placeholder="https://alex.dev" /></div>
+        <div class="field"><label>Twitter / X</label><input id="f-twitter" placeholder="https://twitter.com/alex" /></div>
+      </div>
+      <div class="field"><label>Avatar Initial Color</label>
+        <div class="color-swatches" id="avatar-swatches">
+          <div class="swatch active" style="background:#2563eb" data-color="#2563eb" onclick="pickAvatarColor(this)"></div>
+          <div class="swatch" style="background:#7c3aed" data-color="#7c3aed" onclick="pickAvatarColor(this)"></div>
+          <div class="swatch" style="background:#059669" data-color="#059669" onclick="pickAvatarColor(this)"></div>
+          <div class="swatch" style="background:#dc2626" data-color="#dc2626" onclick="pickAvatarColor(this)"></div>
+          <div class="swatch" style="background:#d97706" data-color="#d97706" onclick="pickAvatarColor(this)"></div>
+          <div class="swatch" style="background:#db2777" data-color="#db2777" onclick="pickAvatarColor(this)"></div>
+          <div class="swatch" style="background:#0e7490" data-color="#0e7490" onclick="pickAvatarColor(this)"></div>
+          <div class="swatch" style="background:#374151" data-color="#374151" onclick="pickAvatarColor(this)"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SKILLS -->
+    <div class="tab-pane" id="tab-skills">
+      <p class="section-label">Technical Skills</p>
+      <div class="field">
+        <label>Add Skills</label>
+        <div class="tag-input-wrap" id="skills-wrap">
+          <input class="tag-input" id="skill-input" placeholder="Type a skill & press Enter…" onkeydown="addTag(event,'skills-list','skill-input')" />
+        </div>
+        <p class="hint">Press Enter or comma to add each skill</p>
+      </div>
+      <div style="display:none" id="skills-list"></div>
+
+      <p class="section-label" style="margin-top:20px">Languages</p>
+      <div class="field">
+        <div class="tag-input-wrap" id="langs-wrap">
+          <input class="tag-input" id="lang-input" placeholder="Python, JavaScript, Rust…" onkeydown="addTag(event,'langs-list','lang-input')" />
+        </div>
+      </div>
+      <div style="display:none" id="langs-list"></div>
+
+      <p class="section-label" style="margin-top:20px">Tools & Frameworks</p>
+      <div class="field">
+        <div class="tag-input-wrap" id="tools-wrap">
+          <input class="tag-input" id="tools-input" placeholder="React, Docker, Figma…" onkeydown="addTag(event,'tools-list','tools-input')" />
+        </div>
+      </div>
+      <div style="display:none" id="tools-list"></div>
+    </div>
+
+    <!-- PROJECTS -->
+    <div class="tab-pane" id="tab-projects">
+      <p class="section-label">Projects</p>
+      <div id="projects-container"></div>
+      <button class="add-btn" onclick="addProject()">+ Add Project</button>
+    </div>
+
+    <!-- EXPERIENCE -->
+    <div class="tab-pane" id="tab-experience">
+      <p class="section-label">Work Experience</p>
+      <div id="experience-container"></div>
+      <button class="add-btn" onclick="addExperience()">+ Add Experience</button>
+
+      <p class="section-label" style="margin-top:24px">Education</p>
+      <div id="education-container"></div>
+      <button class="add-btn" onclick="addEducation()">+ Add Education</button>
+    </div>
+
+    <!-- EXTRAS -->
+    <div class="tab-pane" id="tab-extras">
+      <p class="section-label">Certifications</p>
+      <div class="field">
+        <textarea id="f-certs" placeholder="AWS Certified Developer (2024)&#10;Google Cloud Professional (2023)"></textarea>
+        <p class="hint">One per line</p>
+      </div>
+
+      <p class="section-label" style="margin-top:20px">Achievements / Awards</p>
+      <div class="field">
+        <textarea id="f-awards" placeholder="Hackathon Winner – TechCrunch 2023&#10;Dean's List 2021–2023"></textarea>
+        <p class="hint">One per line</p>
+      </div>
+
+      <p class="section-label" style="margin-top:20px">Hobbies & Interests</p>
+      <div class="field">
+        <div class="tag-input-wrap" id="hobbies-wrap">
+          <input class="tag-input" id="hobbies-input" placeholder="Rock climbing, Photography…" onkeydown="addTag(event,'hobbies-list','hobbies-input')" />
+        </div>
+      </div>
+      <div style="display:none" id="hobbies-list"></div>
+
+      <p class="section-label" style="margin-top:20px">Languages Spoken</p>
+      <div class="field">
+        <textarea id="f-spoken-langs" placeholder="English (Native)&#10;Spanish (Conversational)"></textarea>
+        <p class="hint">One per line</p>
+      </div>
+    </div>
+
+    <!-- CUSTOMISE -->
+    <div class="tab-pane" id="tab-customise">
+      <p class="section-label">Theme</p>
+      <div class="theme-selector">
+        <div class="theme-card active" data-theme="light" onclick="pickTheme(this)">
+          <div class="preview" style="background:#ffffff;border:1px solid #e5e2db"></div>
+          Light
+        </div>
+        <div class="theme-card" data-theme="dark" onclick="pickTheme(this)">
+          <div class="preview" style="background:#0f172a"></div>
+          Dark
+        </div>
+        <div class="theme-card" data-theme="sepia" onclick="pickTheme(this)">
+          <div class="preview" style="background:#fdf6e3;border:1px solid #ddd"></div>
+          Sepia
+        </div>
+      </div>
+
+      <p class="section-label" style="margin-top:4px">Accent Color</p>
+      <div class="color-swatches" id="accent-swatches">
+        <div class="swatch active" style="background:#2563eb" data-color="#2563eb" data-name="blue" onclick="pickAccent(this)"></div>
+        <div class="swatch" style="background:#7c3aed" data-color="#7c3aed" data-name="violet" onclick="pickAccent(this)"></div>
+        <div class="swatch" style="background:#059669" data-color="#059669" data-name="emerald" onclick="pickAccent(this)"></div>
+        <div class="swatch" style="background:#dc2626" data-color="#dc2626" data-name="red" onclick="pickAccent(this)"></div>
+        <div class="swatch" style="background:#d97706" data-color="#d97706" data-name="amber" onclick="pickAccent(this)"></div>
+        <div class="swatch" style="background:#db2777" data-color="#db2777" data-name="pink" onclick="pickAccent(this)"></div>
+        <div class="swatch" style="background:#0e7490" data-color="#0e7490" data-name="cyan" onclick="pickAccent(this)"></div>
+        <div class="swatch" style="background:#374151" data-color="#374151" data-name="slate" onclick="pickAccent(this)"></div>
+      </div>
+
+      <p class="section-label" style="margin-top:20px">Sections to Include</p>
+      <div id="section-toggles">
+        <div class="toggle-row">
+          <div><div class="toggle-label">Skills</div><div class="toggle-sub">Technical skills & tools</div></div>
+          <div class="toggle on" data-section="skills" onclick="toggleSection(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Projects</div><div class="toggle-sub">Featured work</div></div>
+          <div class="toggle on" data-section="projects" onclick="toggleSection(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Experience</div><div class="toggle-sub">Work history</div></div>
+          <div class="toggle on" data-section="experience" onclick="toggleSection(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Education</div><div class="toggle-sub">Academic background</div></div>
+          <div class="toggle on" data-section="education" onclick="toggleSection(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Certifications</div><div class="toggle-sub">Credentials & badges</div></div>
+          <div class="toggle" data-section="certs" onclick="toggleSection(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Achievements</div><div class="toggle-sub">Awards & honors</div></div>
+          <div class="toggle" data-section="awards" onclick="toggleSection(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Hobbies</div><div class="toggle-sub">Personal interests</div></div>
+          <div class="toggle" data-section="hobbies" onclick="toggleSection(this)"></div>
+        </div>
+        <div class="toggle-row">
+          <div><div class="toggle-label">Languages Spoken</div><div class="toggle-sub">Human languages</div></div>
+          <div class="toggle" data-section="spoken" onclick="toggleSection(this)"></div>
+        </div>
+      </div>
+
+      <p class="section-label" style="margin-top:20px">Font Style</p>
+      <div class="field">
+        <select id="f-font" onchange="updatePreview()">
+          <option value="inter">Clean Sans (Inter)</option>
+          <option value="dm">Modern (DM Sans)</option>
+          <option value="serif">Editorial (Playfair)</option>
+          <option value="mono">Hacker (JetBrains Mono)</option>
+        </select>
+      </div>
+
+      <div style="margin-top: 12px;">
+        <button class="btn btn-primary" style="width:100%" onclick="updatePreview()">Apply & Preview</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PREVIEW PANEL -->
+  <div class="preview-panel">
+    <div class="preview-bar">
+      <div class="preview-bar-left">
+        <div class="browser-dots">
+          <span class="d-red"></span>
+          <span class="d-yellow"></span>
+          <span class="d-green"></span>
+        </div>
+        <div class="fake-url" id="fake-url">yourname.dev/portfolio.html</div>
+      </div>
+      <div class="preview-size">
+        <button class="size-btn active" onclick="setPreviewSize('desktop',this)">Desktop</button>
+        <button class="size-btn" onclick="setPreviewSize('mobile',this)">Mobile</button>
+      </div>
+    </div>
+    <div class="preview-frame-wrap" id="frame-wrap">
+      <iframe id="preview-frame" title="Portfolio Preview"></iframe>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── STATE ──
+let state = {
+  accent: '#2563eb',
+  avatarColor: '#2563eb',
+  theme: 'light',
+  font: 'inter',
+  sections: { skills:true, projects:true, experience:true, education:true, certs:false, awards:false, hobbies:false, spoken:false },
+  skills: [], langs: [], tools: [], hobbies: [],
+  projects: [],
+  experiences: [],
+  educations: []
+};
+
+// ── TABS ──
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── TAG INPUT ──
+function addTag(e, listId, inputId) {
+  if (e.key !== 'Enter' && e.key !== ',') return;
+  e.preventDefault();
+  const input = document.getElementById(inputId);
+  const val = input.value.trim().replace(/,$/, '');
+  if (!val) return;
+  const list = state[listId.replace('-list','')];
+  if (!list.includes(val)) {
+    list.push(val);
+    renderTags(listId);
+  }
+  input.value = '';
+}
+
+function renderTags(listId) {
+  const key = listId.replace('-list','');
+  const wrapId = key + '-wrap';
+  const inputId = key.replace('s','') === key ? key+'-input' : key.slice(0,-1)+'-input';
+  const input = document.getElementById(document.querySelector('#'+wrapId+' .tag-input').id);
+  const wrap = document.getElementById(wrapId);
+  // Remove old tags
+  wrap.querySelectorAll('.tag').forEach(t => t.remove());
+  state[key].forEach((val, i) => {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.innerHTML = `${val} <span class="rm" onclick="removeTag('${key}',${i})">×</span>`;
+    wrap.insertBefore(tag, input);
+  });
+}
+
+function removeTag(key, idx) {
+  state[key].splice(idx, 1);
+  renderTags(key+'-list');
+}
+
+// Fix renderTags to use proper wrap/input IDs
+function addTagFixed(key, val) {
+  if (!state[key].includes(val)) state[key].push(val);
+  renderTagsFixed(key);
+}
+
+function renderTagsFixed(key) {
+  const wrapEl = document.getElementById(key+'-wrap');
+  if (!wrapEl) return;
+  const inputEl = wrapEl.querySelector('.tag-input');
+  wrapEl.querySelectorAll('.tag').forEach(t => t.remove());
+  state[key].forEach((val, i) => {
+    const tag = document.createElement('span');
+    tag.className = 'tag';
+    tag.innerHTML = `${val} <span class="rm" onclick="removeTagFixed('${key}',${i})">×</span>`;
+    wrapEl.insertBefore(tag, inputEl);
+  });
+}
+
+function removeTagFixed(key, idx) {
+  state[key].splice(idx, 1);
+  renderTagsFixed(key);
+}
+
+// Override addTag to use fixed version
+function addTag(e, listId, inputId) {
+  if (e.key !== 'Enter' && e.key !== ',') return;
+  e.preventDefault();
+  const input = document.getElementById(inputId);
+  const val = input.value.trim().replace(/,$/, '');
+  if (!val) return;
+  const key = listId.replace('-list','');
+  addTagFixed(key, val);
+  input.value = '';
+}
+
+// ── PROJECTS ──
+let projCount = 0;
+function addProject() {
+  projCount++;
+  const id = projCount;
+  const c = document.getElementById('projects-container');
+  const div = document.createElement('div');
+  div.className = 'card-item';
+  div.id = 'proj-'+id;
+  div.innerHTML = `
+    <div class="card-item-header">
+      <span class="card-item-title">Project #${id}</span>
+      <button class="rm-card" onclick="document.getElementById('proj-${id}').remove()">×</button>
+    </div>
+    <div class="field"><label>Project Name</label><input class="proj-name" placeholder="My Awesome App" /></div>
+    <div class="field"><label>Description</label><textarea class="proj-desc" placeholder="What it does, tech used, impact…" style="min-height:60px"></textarea></div>
+    <div class="field-row">
+      <div class="field"><label>Live URL</label><input class="proj-url" placeholder="https://…" /></div>
+      <div class="field"><label>GitHub URL</label><input class="proj-gh" placeholder="https://github.com/…" /></div>
+    </div>
+    <div class="field"><label>Tech Stack (comma-separated)</label><input class="proj-stack" placeholder="React, Node.js, PostgreSQL" /></div>
+  `;
+  c.appendChild(div);
+}
+
+// ── EXPERIENCE ──
+let expCount = 0;
+function addExperience() {
+  expCount++;
+  const id = expCount;
+  const c = document.getElementById('experience-container');
+  const div = document.createElement('div');
+  div.className = 'card-item';
+  div.id = 'exp-'+id;
+  div.innerHTML = `
+    <div class="card-item-header">
+      <span class="card-item-title">Experience #${id}</span>
+      <button class="rm-card" onclick="document.getElementById('exp-${id}').remove()">×</button>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Company</label><input class="exp-company" placeholder="Acme Corp" /></div>
+      <div class="field"><label>Role</label><input class="exp-role" placeholder="Software Engineer" /></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Start</label><input class="exp-start" placeholder="Jan 2022" /></div>
+      <div class="field"><label>End</label><input class="exp-end" placeholder="Present" /></div>
+    </div>
+    <div class="field"><label>Key Achievements</label><textarea class="exp-desc" placeholder="• Built X that improved Y by Z%…" style="min-height:70px"></textarea></div>
+  `;
+  c.appendChild(div);
+}
+
+// ── EDUCATION ──
+let eduCount = 0;
+function addEducation() {
+  eduCount++;
+  const id = eduCount;
+  const c = document.getElementById('education-container');
+  const div = document.createElement('div');
+  div.className = 'card-item';
+  div.id = 'edu-'+id;
+  div.innerHTML = `
+    <div class="card-item-header">
+      <span class="card-item-title">Education #${id}</span>
+      <button class="rm-card" onclick="document.getElementById('edu-${id}').remove()">×</button>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Institution</label><input class="edu-school" placeholder="MIT" /></div>
+      <div class="field"><label>Degree / Field</label><input class="edu-degree" placeholder="B.S. Computer Science" /></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Graduation Year</label><input class="edu-year" placeholder="2023" /></div>
+      <div class="field"><label>GPA (optional)</label><input class="edu-gpa" placeholder="3.8 / 4.0" /></div>
+    </div>
+  `;
+  c.appendChild(div);
+}
+
+// ── STYLE PICKERS ──
+function pickAccent(el) {
+  document.querySelectorAll('#accent-swatches .swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  state.accent = el.dataset.color;
+}
+
+function pickAvatarColor(el) {
+  document.querySelectorAll('#avatar-swatches .swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  state.avatarColor = el.dataset.color;
+}
+
+function pickTheme(el) {
+  document.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  state.theme = el.dataset.theme;
+}
+
+function toggleSection(el) {
+  el.classList.toggle('on');
+  state.sections[el.dataset.section] = el.classList.contains('on');
+}
+
+function setPreviewSize(size, btn) {
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const wrap = document.getElementById('frame-wrap');
+  wrap.classList.toggle('mobile', size === 'mobile');
+}
+
+// ── COLLECT DATA ──
+function getData() {
+  const projs = [];
+  document.querySelectorAll('#projects-container .card-item').forEach(el => {
+    projs.push({
+      name: el.querySelector('.proj-name')?.value || '',
+      desc: el.querySelector('.proj-desc')?.value || '',
+      url: el.querySelector('.proj-url')?.value || '',
+      gh: el.querySelector('.proj-gh')?.value || '',
+      stack: el.querySelector('.proj-stack')?.value || ''
+    });
+  });
+  const exps = [];
+  document.querySelectorAll('#experience-container .card-item').forEach(el => {
+    exps.push({
+      company: el.querySelector('.exp-company')?.value || '',
+      role: el.querySelector('.exp-role')?.value || '',
+      start: el.querySelector('.exp-start')?.value || '',
+      end: el.querySelector('.exp-end')?.value || '',
+      desc: el.querySelector('.exp-desc')?.value || ''
+    });
+  });
+  const edus = [];
+  document.querySelectorAll('#education-container .card-item').forEach(el => {
+    edus.push({
+      school: el.querySelector('.edu-school')?.value || '',
+      degree: el.querySelector('.edu-degree')?.value || '',
+      year: el.querySelector('.edu-year')?.value || '',
+      gpa: el.querySelector('.edu-gpa')?.value || ''
+    });
+  });
+  return {
+    name: document.getElementById('f-name').value || 'Your Name',
+    role: document.getElementById('f-role').value || 'Developer',
+    bio: document.getElementById('f-bio').value || '',
+    location: document.getElementById('f-location').value || '',
+    email: document.getElementById('f-email').value || '',
+    github: document.getElementById('f-github').value || '',
+    linkedin: document.getElementById('f-linkedin').value || '',
+    website: document.getElementById('f-website').value || '',
+    twitter: document.getElementById('f-twitter').value || '',
+    skills: state.skills,
+    langs: state.langs,
+    tools: state.tools,
+    hobbies: state.hobbies,
+    projects: projs,
+    experiences: exps,
+    educations: edus,
+    certs: (document.getElementById('f-certs').value || '').split('\n').filter(Boolean),
+    awards: (document.getElementById('f-awards').value || '').split('\n').filter(Boolean),
+    spokenLangs: (document.getElementById('f-spoken-langs').value || '').split('\n').filter(Boolean),
+    accent: state.accent,
+    avatarColor: state.avatarColor,
+    theme: state.theme,
+    font: document.getElementById('f-font').value,
+    sections: { ...state.sections }
+  };
+}
+
+// ── GENERATE HTML ──
+function generateHTML(d) {
+  const themes = {
+    light: { bg: '#f8f7f4', surface: '#ffffff', text: '#1a1917', muted: '#6b6660', border: '#e5e2db', cardBg: '#ffffff', navBg: '#ffffffdd', tagBg: '#f0ede8', heroBg: '#ffffff' },
+    dark: { bg: '#0f172a', surface: '#1e293b', text: '#e2e8f0', muted: '#94a3b8', border: '#334155', cardBg: '#1e293b', navBg: '#0f172add', tagBg: '#1e293b', heroBg: '#1e293b' },
+    sepia: { bg: '#fdf6e3', surface: '#fdf6e3', text: '#3d2b1f', muted: '#7c5c4e', border: '#e8dcc8', cardBg: '#fffef7', navBg: '#fdf6e3dd', tagBg: '#f0e8d4', heroBg: '#fffef7' }
+  };
+  const t = themes[d.theme];
+
+  const fonts = {
+    inter: `<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">`,
+    dm: `<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet">`,
+    serif: `<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Source+Serif+4:ital,opsz,wght@0,8..60,300;0,8..60,400;1,8..60,300&display=swap" rel="stylesheet">`,
+    mono: `<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">`
+  };
+  const fontFamilies = { inter: "'Inter',sans-serif", dm: "'DM Sans',sans-serif", serif: "'Source Serif 4',serif", mono: "'JetBrains Mono',monospace" };
+  const headFonts = { inter: "'Inter',sans-serif", dm: "'DM Sans',sans-serif", serif: "'Playfair Display',serif", mono: "'JetBrains Mono',monospace" };
+
+  const initials = d.name.split(' ').map(w=>w[0]).slice(0,2).join('').toUpperCase();
+
+  const accentHover = d.accent + 'cc';
+
+  function tagList(arr) {
+    if (!arr.length) return '';
+    return arr.map(s => `<span class="tag">${esc(s)}</span>`).join('');
+  }
+
+  function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+  function socialLink(href, label) {
+    if (!href) return '';
+    return `<a href="${esc(href)}" target="_blank" rel="noopener" class="social-link">${esc(label)}</a>`;
+  }
+
+  function secHeader(title) {
+    return `<h2 class="sec-head"><span>${title}</span></h2>`;
+  }
+
+  const projectsHTML = d.sections.projects && d.projects.filter(p=>p.name).length ? `
+    <section class="section" id="sec-projects">
+      ${secHeader('Projects')}
+      <div class="proj-grid">
+        ${d.projects.filter(p=>p.name).map(p => `
+          <div class="proj-card">
+            <div class="proj-top">
+              <h3 class="proj-name">${esc(p.name)}</h3>
+              <div class="proj-links">
+                ${p.url ? `<a href="${esc(p.url)}" target="_blank" class="proj-link">Live ↗</a>` : ''}
+                ${p.gh ? `<a href="${esc(p.gh)}" target="_blank" class="proj-link">GitHub ↗</a>` : ''}
+              </div>
+            </div>
+            ${p.desc ? `<p class="proj-desc">${esc(p.desc)}</p>` : ''}
+            ${p.stack ? `<div class="proj-stack">${p.stack.split(',').map(s=>`<span class="tag">${esc(s.trim())}</span>`).join('')}</div>` : ''}
+          </div>`).join('')}
+      </div>
+    </section>` : '';
+
+  const skillsHTML = d.sections.skills && (d.skills.length || d.langs.length || d.tools.length) ? `
+    <section class="section" id="sec-skills">
+      ${secHeader('Skills')}
+      <div class="skills-grid">
+        ${d.skills.length ? `<div class="skill-group"><h4 class="skill-group-label">Technical</h4><div class="tag-row">${tagList(d.skills)}</div></div>` : ''}
+        ${d.langs.length ? `<div class="skill-group"><h4 class="skill-group-label">Languages</h4><div class="tag-row">${tagList(d.langs)}</div></div>` : ''}
+        ${d.tools.length ? `<div class="skill-group"><h4 class="skill-group-label">Tools & Frameworks</h4><div class="tag-row">${tagList(d.tools)}</div></div>` : ''}
+      </div>
+    </section>` : '';
+
+  const expHTML = d.sections.experience && d.experiences.filter(e=>e.company).length ? `
+    <section class="section" id="sec-experience">
+      ${secHeader('Experience')}
+      <div class="timeline">
+        ${d.experiences.filter(e=>e.company).map(e => `
+          <div class="timeline-item">
+            <div class="tl-dot"></div>
+            <div class="tl-content">
+              <div class="tl-header">
+                <div>
+                  <div class="tl-role">${esc(e.role)}</div>
+                  <div class="tl-company">${esc(e.company)}</div>
+                </div>
+                <div class="tl-dates">${esc(e.start)}${e.end ? ' — '+esc(e.end) : ''}</div>
+              </div>
+              ${e.desc ? `<div class="tl-desc">${esc(e.desc).replace(/\n/g,'<br>')}</div>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>
+    </section>` : '';
+
+  const eduHTML = d.sections.education && d.educations.filter(e=>e.school).length ? `
+    <section class="section" id="sec-education">
+      ${secHeader('Education')}
+      <div class="edu-grid">
+        ${d.educations.filter(e=>e.school).map(e => `
+          <div class="edu-card">
+            <div class="edu-school">${esc(e.school)}</div>
+            <div class="edu-degree">${esc(e.degree)}</div>
+            <div class="edu-meta">
+              ${e.year ? `<span>${esc(e.year)}</span>` : ''}
+              ${e.gpa ? `<span>GPA ${esc(e.gpa)}</span>` : ''}
+            </div>
+          </div>`).join('')}
+      </div>
+    </section>` : '';
+
+  const certsHTML = d.sections.certs && d.certs.length ? `
+    <section class="section" id="sec-certs">
+      ${secHeader('Certifications')}
+      <ul class="plain-list">
+        ${d.certs.map(c => `<li class="plain-item">🏅 ${esc(c)}</li>`).join('')}
+      </ul>
+    </section>` : '';
+
+  const awardsHTML = d.sections.awards && d.awards.length ? `
+    <section class="section" id="sec-awards">
+      ${secHeader('Achievements')}
+      <ul class="plain-list">
+        ${d.awards.map(a => `<li class="plain-item">🏆 ${esc(a)}</li>`).join('')}
+      </ul>
+    </section>` : '';
+
+  const hobbiesHTML = d.sections.hobbies && d.hobbies.length ? `
+    <section class="section" id="sec-hobbies">
+      ${secHeader('Interests')}
+      <div class="tag-row">${tagList(d.hobbies)}</div>
+    </section>` : '';
+
+  const spokenHTML = d.sections.spoken && d.spokenLangs.length ? `
+    <section class="section" id="sec-spoken">
+      ${secHeader('Languages')}
+      <ul class="plain-list">
+        ${d.spokenLangs.map(l => `<li class="plain-item">🌍 ${esc(l)}</li>`).join('')}
+      </ul>
+    </section>` : '';
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${esc(d.name)} — Portfolio</title>
+  ${fonts[d.font]}
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --accent: ${d.accent};
+      --bg: ${t.bg};
+      --surface: ${t.surface};
+      --text: ${t.text};
+      --muted: ${t.muted};
+      --border: ${t.border};
+      --card: ${t.cardBg};
+      --tag-bg: ${t.tagBg};
+      --nav-bg: ${t.navBg};
+      --font: ${fontFamilies[d.font]};
+      --font-head: ${headFonts[d.font]};
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: var(--nav-bg);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-name {
+      font-weight: 600;
+      font-size: 16px;
+      font-family: var(--font-head);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      font-size: 13px;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    .nav-links a:hover { color: var(--accent); }
+
+    /* HERO */
+    .hero {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 72px 24px 56px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 40px;
+      align-items: center;
+    }
+
+    .hero-text {}
+
+    .hero-name {
+      font-family: var(--font-head);
+      font-size: clamp(36px, 5vw, 56px);
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: -1px;
+      margin-bottom: 10px;
+    }
+
+    .hero-role {
+      font-size: 18px;
+      color: var(--accent);
+      font-weight: 500;
+      margin-bottom: 18px;
+    }
+
+    .hero-bio {
+      font-size: 16px;
+      color: var(--muted);
+      max-width: 520px;
+      line-height: 1.7;
+      margin-bottom: 24px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .hero-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--muted);
+      background: var(--tag-bg);
+      border-radius: 20px;
+      padding: 4px 12px;
+    }
+
+    .social-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .social-link {
+      display: inline-block;
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      text-decoration: none;
+      border: 1.5px solid var(--border);
+      color: var(--text);
+      transition: all 0.15s;
+    }
+
+    .social-link:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .hero-avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 24px;
+      background: ${d.avatarColor};
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 40px;
+      font-weight: 600;
+      color: #fff;
+      font-family: var(--font-head);
+      flex-shrink: 0;
+      letter-spacing: -1px;
+    }
+
+    /* SECTIONS */
+    .section {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 48px 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sec-head {
+      font-family: var(--font-head);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 28px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .sec-head::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* TAGS */
+    .tag-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .tag {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 500;
+      background: var(--tag-bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    /* SKILLS */
+    .skills-grid { display: flex; flex-direction: column; gap: 20px; }
+
+    .skill-group {}
+
+    .skill-group-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    /* PROJECTS */
+    .proj-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .proj-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .proj-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .proj-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .proj-name {
+      font-size: 16px;
+      font-weight: 600;
+      font-family: var(--font-head);
+    }
+
+    .proj-links {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .proj-link {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      text-decoration: none;
+      background: var(--tag-bg);
+      color: var(--accent);
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+
+    .proj-link:hover { background: var(--accent); color: #fff; }
+
+    .proj-desc {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    .proj-stack { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    /* TIMELINE */
+    .timeline { display: flex; flex-direction: column; gap: 0; }
+
+    .timeline-item {
+      display: grid;
+      grid-template-columns: 20px 1fr;
+      gap: 16px;
+      padding-bottom: 28px;
+      position: relative;
+    }
+
+    .timeline-item:last-child { padding-bottom: 0; }
+
+    .tl-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      margin-top: 6px;
+      position: relative;
+      z-index: 1;
+      flex-shrink: 0;
+    }
+
+    .timeline-item:not(:last-child) .tl-dot::after {
+      content: '';
+      position: absolute;
+      top: 10px;
+      left: 4px;
+      width: 2px;
+      height: calc(100% + 20px);
+      background: var(--border);
+      z-index: 0;
+    }
+
+    .tl-content {}
+
+    .tl-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tl-role {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .tl-company {
+      font-size: 14px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    .tl-dates {
+      font-size: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+
+    .tl-desc {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.6;
+      margin-top: 8px;
+    }
+
+    /* EDUCATION */
+    .edu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 16px;
+    }
+
+    .edu-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+    }
+
+    .edu-school {
+      font-weight: 600;
+      font-size: 16px;
+      margin-bottom: 4px;
+    }
+
+    .edu-degree {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .edu-meta {
+      display: flex;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 500;
+    }
+
+    /* PLAIN LIST */
+    .plain-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+
+    .plain-item { font-size: 15px; }
+
+    /* FOOTER */
+    footer {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 32px 24px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: var(--muted);
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* RESPONSIVE */
+    @media (max-width: 640px) {
+      .hero {
+        grid-template-columns: 1fr;
+        padding: 40px 16px 32px;
+      }
+
+      .hero-avatar {
+        width: 80px;
+        height: 80px;
+        font-size: 28px;
+        border-radius: 16px;
+        order: -1;
+      }
+
+      .hero-name { font-size: 32px; }
+
+      nav { padding: 12px 16px; }
+
+      .nav-links { display: none; }
+
+      .section { padding: 32px 16px; }
+
+      .proj-grid { grid-template-columns: 1fr; }
+
+      .edu-grid { grid-template-columns: 1fr; }
+
+      footer { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <nav>
+    <a href="#" class="nav-name">${esc(d.name)}</a>
+    <ul class="nav-links">
+      ${d.sections.skills ? '<li><a href="#sec-skills">Skills</a></li>' : ''}
+      ${d.sections.projects ? '<li><a href="#sec-projects">Projects</a></li>' : ''}
+      ${d.sections.experience ? '<li><a href="#sec-experience">Experience</a></li>' : ''}
+      ${d.sections.education ? '<li><a href="#sec-education">Education</a></li>' : ''}
+      ${d.email ? `<li><a href="mailto:${esc(d.email)}">Contact</a></li>` : ''}
+    </ul>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-text">
+      <h1 class="hero-name">${esc(d.name)}</h1>
+      <div class="hero-role">${esc(d.role)}</div>
+      ${d.bio ? `<p class="hero-bio">${esc(d.bio)}</p>` : ''}
+      <div class="hero-meta">
+        ${d.location ? `<span class="hero-chip">📍 ${esc(d.location)}</span>` : ''}
+        ${d.email ? `<span class="hero-chip">✉️ ${esc(d.email)}</span>` : ''}
+      </div>
+      <div class="social-links">
+        ${socialLink(d.github, 'GitHub')}
+        ${socialLink(d.linkedin, 'LinkedIn')}
+        ${socialLink(d.website, 'Website')}
+        ${socialLink(d.twitter, 'Twitter')}
+      </div>
+    </div>
+    <div class="hero-avatar">${initials}</div>
+  </header>
+
+  ${skillsHTML}
+  ${projectsHTML}
+  ${expHTML}
+  ${eduHTML}
+  ${certsHTML}
+  ${awardsHTML}
+  ${hobbiesHTML}
+  ${spokenHTML}
+
+  <footer>
+    <span>Built with Instant Portfolio Generator</span>
+    <span>${esc(d.name)} © ${new Date().getFullYear()}</span>
+  </footer>
+
+</body>
+</html>`;
+}
+
+// ── PREVIEW ──
+function updatePreview() {
+  const d = getData();
+  const html = generateHTML(d);
+  const frame = document.getElementById('preview-frame');
+  const doc = frame.contentDocument || frame.contentWindow.document;
+  doc.open();
+  doc.write(html);
+  doc.close();
+  // update fake URL
+  const slug = d.name.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
+  document.getElementById('fake-url').textContent = slug+'.dev/portfolio.html';
+}
+
+// ── DOWNLOAD ──
+function downloadPortfolio() {
+  const d = getData();
+  const html = generateHTML(d);
+  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const slug = d.name.toLowerCase().replace(/\s+/g,'-').replace(/[^a-z0-9-]/g,'');
+  a.href = url;
+  a.download = (slug || 'portfolio') + '.html';
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ── INIT: seed demo data ──
+(function seed() {
+  document.getElementById('f-name').value = 'Alex Johnson';
+  document.getElementById('f-role').value = 'Full-Stack Developer & UI Designer';
+  document.getElementById('f-bio').value = 'I build fast, accessible web experiences with a love for clean design and developer tooling. Currently open to remote opportunities.';
+  document.getElementById('f-location').value = 'San Francisco, CA';
+  document.getElementById('f-email').value = 'alex@example.com';
+  document.getElementById('f-github').value = 'https://github.com/alexj';
+  document.getElementById('f-linkedin').value = 'https://linkedin.com/in/alexj';
+
+  ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'REST APIs', 'GraphQL'].forEach(s => addTagFixed('skills', s));
+  ['JavaScript', 'Python', 'Go', 'SQL'].forEach(s => addTagFixed('langs', s));
+  ['Figma', 'Docker', 'AWS', 'Git', 'Vercel'].forEach(s => addTagFixed('tools', s));
+  ['Rock climbing', 'Photography', 'Open source'].forEach(s => addTagFixed('hobbies', s));
+
+  addProject();
+  document.querySelector('.proj-name').value = 'DevFlow';
+  document.querySelector('.proj-desc').value = 'A real-time collaborative coding environment supporting 10+ languages. Reduced onboarding time by 40% at 3 companies.';
+  document.querySelector('.proj-url').value = 'https://devflow.app';
+  document.querySelector('.proj-gh').value = 'https://github.com/alexj/devflow';
+  document.querySelector('.proj-stack').value = 'React, WebSockets, Node.js, Redis';
+
+  addProject();
+  document.querySelectorAll('.proj-name')[1].value = 'PocketBudget';
+  document.querySelectorAll('.proj-desc')[1].value = 'Personal finance tracker with ML-powered spending insights. 2,000+ active users.';
+  document.querySelectorAll('.proj-url')[1].value = 'https://pocketbudget.app';
+  document.querySelectorAll('.proj-stack')[1].value = 'Next.js, Python, TensorFlow, Stripe';
+
+  addExperience();
+  document.querySelector('.exp-company').value = 'Stripe';
+  document.querySelector('.exp-role').value = 'Software Engineer';
+  document.querySelector('.exp-start').value = 'Jan 2022';
+  document.querySelector('.exp-end').value = 'Present';
+  document.querySelector('.exp-desc').value = '• Led migration of legacy billing system to microservices, reducing latency by 35%\n• Mentored 3 junior engineers on TypeScript & system design best practices';
+
+  addExperience();
+  document.querySelectorAll('.exp-company')[1].value = 'Vercel';
+  document.querySelectorAll('.exp-role')[1].value = 'Frontend Engineer (Intern)';
+  document.querySelectorAll('.exp-start')[1].value = 'Jun 2021';
+  document.querySelectorAll('.exp-end')[1].value = 'Dec 2021';
+  document.querySelectorAll('.exp-desc')[1].value = '• Built CLI tooling for deployment previews used by 50k+ developers';
+
+  addEducation();
+  document.querySelector('.edu-school').value = 'UC Berkeley';
+  document.querySelector('.edu-degree').value = 'B.S. Computer Science';
+  document.querySelector('.edu-year').value = '2021';
+  document.querySelector('.edu-gpa').value = '3.9 / 4.0';
+
+  document.getElementById('f-certs').value = 'AWS Certified Developer – Associate (2024)\nGoogle Cloud Professional (2023)';
+  document.getElementById('f-awards').value = 'HackMIT Grand Prize Winner (2020)\nDean\'s List 2019–2021';
+
+  updatePreview();
+})();
+</script>
+</body>
+</html>
